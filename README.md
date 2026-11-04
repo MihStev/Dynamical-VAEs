@@ -3,26 +3,30 @@
 Dynamical Variational Autoencoders: exploring one aspect of the review by Girin et al. (2021).
 MVA *Introduction to Probabilistic Graphical Models and Deep Generative Models*, final project.
 
-**Topic:** Variational autoencoders – dynamical VAEs
-**Paper:** L. Girin, S. Leglaive, X. Bie, J. Diard, T. Hueber, X. Alameda-Pineda,
-*Dynamical Variational Autoencoders: A Comprehensive Review*,
-Foundations and Trends in Machine Learning, Vol. 15, No. 1-2, pp. 1-175, 2021.
-[arXiv:2008.12595](https://arxiv.org/abs/2008.12595)
+| | |
+|---|---|
+| **Topic** | Variational autoencoders – dynamical VAEs |
+| **Paper** | L. Girin, S. Leglaive, X. Bie, J. Diard, T. Hueber, X. Alameda-Pineda, *Dynamical Variational Autoencoders: A Comprehensive Review*, Foundations and Trends in Machine Learning, Vol. 15, No. 1-2, pp. 1-175, 2021. [arXiv:2008.12595](https://arxiv.org/abs/2008.12595) |
+| **Aspect explored** | _TBD_ |
+| **Deliverables** | Poster (PDF) + runnable Jupyter notebook, due December 18th |
 
-**Useful resources:**
+## Team
+
+| Name | GitHub | Branch |
+|------|--------|--------|
+| Mihajlo Stevanović | [@MihStev](https://github.com/MihStev) | `mihajlo` |
+| Louis Urbin | [@louisurbin](https://github.com/louisurbin) | `louis` |
+| Lucas Lacharme | [@TaiZo1](https://github.com/TaiZo1) | `lucas` |
+
+## Useful resources
+
 - DVAE page of the Inria RobotLearn team (authors of the review): https://team.inria.fr/robotlearn/dvae/
-
-**Aspect explored:** _TBD_
-
-**Deliverables (due December 18th):** one zip
-`Firstname1_Lastname1_Firstname2_Lastname2_Firstname3_Lastname3.zip` containing
-a poster (PDF) and a runnable Jupyter notebook with comments and figures (the notebook is not a report).
 
 ## Repository layout
 
 ```
 src/             # Python code
-notebooks/       # Jupyter notebooks
+notebooks/       # Jupyter notebooks (one per person + final.ipynb)
 poster/          # poster sources and PDF
 data/, results/  # local only, ignored by git
 ```
@@ -40,9 +44,15 @@ nbstripout --install   # strips notebook outputs on commit (once per clone)
 
 ## Workflow
 
-1. `git checkout main && git pull`
-2. `git checkout -b <name>/<short-description>`
-3. Commit, then `git push -u origin <branch>`
-4. Open a Pull Request; another team member reviews and merges it.
+Each member works on their own branch (`mihajlo`, `louis`, `lucas`).
+
+1. `git checkout <your-branch>`
+2. Regularly bring in the latest `main`: `git pull origin main`
+3. Commit and `git push`
+4. When a piece of work is done, open a Pull Request into `main`; another member reviews and merges it.
 
 Never push directly to `main`.
+
+## Results
+
+_Coming soon._
