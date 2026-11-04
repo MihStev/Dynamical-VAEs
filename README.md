@@ -9,6 +9,9 @@ MVA *Introduction to Probabilistic Graphical Models and Deep Generative Models*,
 Foundations and Trends in Machine Learning, Vol. 15, No. 1-2, pp. 1-175, 2021.
 [arXiv:2008.12595](https://arxiv.org/abs/2008.12595)
 
+**Useful resources:**
+- DVAE page of the Inria RobotLearn team (authors of the review): https://team.inria.fr/robotlearn/dvae/
+
 **Aspect explored:** _TBD_
 
 **Deliverables (due December 18th):** one zip
