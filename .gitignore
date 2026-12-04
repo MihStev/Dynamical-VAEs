@@ -220,22 +220,9 @@ __marimo__/
 .streamlit/secrets.toml
 
 # ---- Project-specific ----
-# Data and training outputs stay out of git
+# Only the dataset stays out of git: 229 MB, and the H36M licence does not allow
+# redistribution. Figures, checkpoints and training logs are versioned, so that a
+# clone can replay the whole notebook without retraining.
 data/*
 !data/.gitkeep
-results/*
-!results/.gitkeep
-*.pt
-*.pth
-*.ckpt
-wandb/
-runs/
 
-# Jupyter
-.ipynb_checkpoints/
-
-# OS / editors
-.DS_Store
-Thumbs.db
-.vscode/
-.idea/
