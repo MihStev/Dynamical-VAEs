@@ -35,7 +35,7 @@ $env:H36M_ROOT = "<path to h36m3d>"
 
 On a CUDA machine, install the CUDA build of torch (e.g. `pip install torch --index-url https://download.pytorch.org/whl/cu121`).
 
-Everything is reloaded from checkpoints by default. In section 4, `TRAIN_MISSING = True` trains every registered run that has no checkpoint (second seeds of E3/E4/§12, the review default and the recipe at dim z = 10, ~22 runs of 300 epochs; GPU needed). Tables then switch to mean ± sd over seeds automatically. Execute headless with:
+Everything is reloaded from checkpoints by default. In section 4, `TRAIN_MISSING = True` (or env `DSAE_TRAIN_MISSING=1`) trains every registered run that has no checkpoint (second seeds of E3/E4/§12, the review default and the recipe at dim z = 10, ~22 runs of 300 epochs; GPU needed). Tables then switch to mean ± sd over seeds automatically. Execute headless with:
 
 ```powershell
 cd notebooks; python -m jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=-1 dsae_h36m.ipynb
@@ -43,9 +43,11 @@ cd notebooks; python -m jupyter nbconvert --to notebook --execute --inplace --Ex
 
 ## The recipe (`CFG`) and why
 
-Review config on raw millimetres gave 98 mm MPJPE on S5. Changes, in order: decoder 256x2, dim z 16, decoder noise frozen at 10 mm, and the decisive one, inputs divided by the global std (311.7 mm; LSTM gates were saturating). Result 23.6 mm on S5, 17.0 mm on S11. Checkpoints are selected on sampled S5 MPJPE during training; all reported errors use posterior means.
+Review config on raw millimetres gave 98 mm MPJPE on S5. Changes, in order: decoder 256x2, dim z 16, decoder noise frozen at 10 mm, and the decisive one, inputs divided by the global std (311.7 mm; LSTM gates were saturating). Result 23.1 ± 0.1 mm on S5 (3 seeds), 16.8 mm on S11. Checkpoints are selected on sampled S5 MPJPE during training; all reported errors use posterior means.
 
-## Key results so far (single seed for the grids)
+## Key results (two seeds for the grids, three for main model and ablation)
+
+Source of truth for every number is §15 of the notebook; keep this list qualitative so it does not drift.
 
 - E1: `v` carries the subject (ρ ≈ 0.8), not the activity; the pose is in `z_t`.
 - E2: the decoder reads `v`, but identity at the output comes more from `z` than from `v`.
@@ -57,4 +59,10 @@ Review config on raw millimetres gave 98 mm MPJPE on S5. Changes, in order: deco
 
 - `enc_v` reads `h[:, -1]` of a bi-LSTM (backward half sees one frame). Kept for checkpoint compatibility; `CFG["v_readout"] = "final_states"` is the fix for new runs.
 - Decision rule of the proposal compares ρ(v) with z̄ of the **ablation**; the first draft compared with z̄ of the same model. Section 8 prints both.
-- Open: second seeds for the grids, review default in normalised units, the poster itself.
+- All 46 registered runs are trained (2026-12-10). The review default in normalised units gives 36.1 mm on S5, 30.2 mm on S11; it is reported for its error only, not probed.
+- Open: the poster itself, the PR into `main`.
+
+## Branch status (2026-12-10)
+
+- `main` holds only the skeleton (README, requirements, empty folders); its `.gitignore` still ignores `results/`. All work is on `mihajlo` (which already contains `louis`); `lucas` has no commits of its own. No PR into `main` yet.
+- All code lives in the notebook; `src/` is empty. Edit cells, not stripped outputs, and keep figure-producing cells writing to `results/figures/poster/`.
