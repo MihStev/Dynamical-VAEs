@@ -226,3 +226,10 @@ __marimo__/
 data/*
 !data/.gitkeep
 
+
+# Jupyter, OS and editors
+.ipynb_checkpoints/
+.DS_Store
+Thumbs.db
+.vscode/
+.idea/

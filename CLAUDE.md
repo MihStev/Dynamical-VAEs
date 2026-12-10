@@ -1,0 +1,60 @@
+# CLAUDE.md
+
+Context for Claude Code in this repository. Read it before changing anything.
+
+## Project
+
+MVA course project (Introduction to Probabilistic Graphical Models and Deep Generative Models), poster + runnable notebook, due 2026-12-18. Review: Girin et al. (2021), *Dynamical VAEs*. Proposal: `PROPOSAL.pdf`.
+
+Question: a DSAE has one static latent `v` and one dynamic latent `z_t`. A 2 s Human3.6M window has two static factors, **who** (subject) and **what** (activity). Which one does `v` capture, and which loss knobs decide it? Hypotheses H1 (split), H2 (β selects the factor), H3 (larger dim z leaks static info out of `v`), H4 (swapping `v` transfers the factor the probes attribute to it). Experiments E1 probes, E2 swap, E3 β grid, E4 dim z sweep.
+
+Team: Mihajlo (`mihajlo` branch, owns notebook cleanup, experiment gaps, poster figures), Louis (`louis`, wrote the first notebook with an AI agent), Lucas/TaiZo (`lucas`, poster layout). Teammates write in English; Mihajlo talks to Claude in Serbian.
+
+## Rules for Claude
+
+- **Never `git push` unless the user explicitly says so in that conversation.** Commit only when asked.
+- **No Claude or AI attribution** in commit messages or PR descriptions (no `Co-Authored-By`).
+- Never push to `main`; work goes to `mihajlo`, then a PR into `main`.
+- The dataset (`h36m3d`, licence) never goes into git. Checkpoints, logs and figures in `results/` are versioned on purpose.
+- `*.ipynb` goes through the `nbstripout` git filter (`nbstripout --install` once per clone): outputs are stripped on commit. Figures for the poster are saved as files in `results/figures/poster/`.
+
+## Layout
+
+- `notebooks/dsae_h36m.ipynb`: the single, clean notebook (15 sections). Louis's original draft is in git history at commit `8fd8bb2`.
+- `results/runs/<name>/best.pt` + `log.csv`: one folder per trained run. `results/runs/judge_cnn.pt`: cached 1D-CNN judge.
+- `results/figures/poster/`: figures written by the notebook (probe matrix, swap skeletons + GIF, β map, dim z curves, collapse, t-SNE).
+
+## Running
+
+Data: set `H36M_ROOT` to the folder holding `S1 ... S11` (CSV per take, 96 columns, 25 Hz), or put it in `data/h36m3d`.
+
+```powershell
+python -m venv .venv; .venv\Scripts\activate; pip install -r requirements.txt
+$env:H36M_ROOT = "<path to h36m3d>"
+```
+
+On a CUDA machine, install the CUDA build of torch (e.g. `pip install torch --index-url https://download.pytorch.org/whl/cu121`).
+
+Everything is reloaded from checkpoints by default. In section 4, `TRAIN_MISSING = True` trains every registered run that has no checkpoint (second seeds of E3/E4/§12, the review default and the recipe at dim z = 10, ~22 runs of 300 epochs; GPU needed). Tables then switch to mean ± sd over seeds automatically. Execute headless with:
+
+```powershell
+cd notebooks; python -m jupyter nbconvert --to notebook --execute --inplace --ExecutePreprocessor.timeout=-1 dsae_h36m.ipynb
+```
+
+## The recipe (`CFG`) and why
+
+Review config on raw millimetres gave 98 mm MPJPE on S5. Changes, in order: decoder 256x2, dim z 16, decoder noise frozen at 10 mm, and the decisive one, inputs divided by the global std (311.7 mm; LSTM gates were saturating). Result 23.6 mm on S5, 17.0 mm on S11. Checkpoints are selected on sampled S5 MPJPE during training; all reported errors use posterior means.
+
+## Key results so far (single seed for the grids)
+
+- E1: `v` carries the subject (ρ ≈ 0.8), not the activity; the pose is in `z_t`.
+- E2: the decoder reads `v`, but identity at the output comes more from `z` than from `v`.
+- E4: KL(v) stays ~50 nats from dim z 2 to 16; a narrow `z` overloads `v` (opposite of H3).
+- E3: the default β grid is inert, because the reconstruction is a sum of 4800 log-likelihoods.
+- §12: with a mean-scaled loss, β_v collapses `v` (KL 50 → 0.3 nats), static info moves to z̄, the DSAE reaches its own ablation's error.
+
+## Known limitations / open items
+
+- `enc_v` reads `h[:, -1]` of a bi-LSTM (backward half sees one frame). Kept for checkpoint compatibility; `CFG["v_readout"] = "final_states"` is the fix for new runs.
+- Decision rule of the proposal compares ρ(v) with z̄ of the **ablation**; the first draft compared with z̄ of the same model. Section 8 prints both.
+- Open: second seeds for the grids, review default in normalised units, the poster itself.
