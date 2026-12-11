@@ -43,7 +43,7 @@ cd notebooks; python -m jupyter nbconvert --to notebook --execute --inplace --Ex
 
 ## The recipe (`CFG`) and why
 
-Review config on raw millimetres gave 98 mm MPJPE on S5. Changes, in order: decoder 256x2, dim z 16, decoder noise frozen at 10 mm, and the decisive one, inputs divided by the global std (311.7 mm; LSTM gates were saturating). Result 23.1 ± 0.1 mm on S5 (3 seeds), 16.8 mm on S11. Checkpoints are selected on sampled S5 MPJPE during training; all reported errors use posterior means.
+Review config on raw millimetres gave 98 mm MPJPE on S5. Changes, in order: decoder 256x2, dim z 16, decoder noise frozen at 10 mm, and the decisive one, inputs divided by the global std (311.7 mm; LSTM gates were saturating). Result 23.4 ± 0.0 mm on S5 (3 seeds), 16.9 mm on S11. Every log-variance has a soft floor at −30 (`CFG["lv_floor"]`); runs trained with it carry the `_sf` suffix. Checkpoints are selected on sampled S5 MPJPE during training; all reported errors use posterior means.
 
 ## Key results (two seeds for the grids, three for main model and ablation)
 
@@ -51,18 +51,19 @@ Source of truth for every number is §15 of the notebook; keep this list qualita
 
 - E1: `v` carries the subject (ρ ≈ 0.8), not the activity; the pose is in `z_t`.
 - E2: the decoder reads `v`, but identity at the output comes more from `z` than from `v`.
-- E4: KL(v) stays ~50 nats from dim z 2 to 16; a narrow `z` overloads `v` (opposite of H3).
-- E3: the default β grid is inert, because the reconstruction is a sum of 4800 log-likelihoods.
-- §12: with a mean-scaled loss, β_v collapses `v` (KL 50 → 0.3 nats), static info moves to z̄, the DSAE reaches its own ablation's error.
+- E4: a narrow `z` overloads `v` (KL(v) higher, `v` carries the activity), opposite of H3.
+- E3: the default β grid moves the rates (KL(v), KL(z)) but not which factor `v` carries, because the reconstruction is a sum of 4800 log-likelihoods.
+- §12: with a mean-scaled loss, β_v collapses `v` (KL ~50 → ~0 nats), static info moves to z̄, the DSAE reaches its own ablation's error.
 
 ## Known limitations / open items
 
 - `enc_v` reads `h[:, -1]` of a bi-LSTM (backward half sees one frame). Kept for checkpoint compatibility; `CFG["v_readout"] = "final_states"` is the fix for new runs.
 - Decision rule of the proposal compares ρ(v) with z̄ of the **ablation**; the first draft compared with z̄ of the same model. Section 8 prints both.
-- All 46 registered runs are trained (2026-12-10). The review default in normalised units gives 36.1 mm on S5, 30.2 mm on S11; it is reported for its error only, not probed.
+- Runs without `_sf` (2026-12-10) used a hard logvar clamp at −10; q(v) sat on it, which froze KL(v) near 50 nats. They are kept for reference only. All 46 `_sf` runs are trained (2026-12-11).
+- The review default is reported for its error only, not probed (H2 is tested on the recipe).
 - Open: the poster itself, the PR into `main`.
 
-## Branch status (2026-12-10)
+## Branch status (2026-12-11)
 
 - `main` holds only the skeleton (README, requirements, empty folders); its `.gitignore` still ignores `results/`. All work is on `mihajlo` (which already contains `louis`); `lucas` has no commits of its own. No PR into `main` yet.
 - All code lives in the notebook; `src/` is empty. Edit cells, not stripped outputs, and keep figure-producing cells writing to `results/figures/poster/`.
