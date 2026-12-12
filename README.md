@@ -1,46 +1,66 @@
-# Dynamical-VAEs
+# Who or what? The static latent of a DSAE on Human3.6M
 
-Dynamical Variational Autoencoders: exploring one aspect of the review by Girin et al. (2021).
-MVA *Introduction to Probabilistic Graphical Models and Deep Generative Models*, final project.
+MVA 2026, *Introduction to Probabilistic Graphical Models and Deep Generative Models*: final project (poster + runnable notebook).
+Mihajlo Stevanović, Louis Urbin, Lucas Lacharme.
 
-| | |
-|---|---|
-| **Topic** | Variational autoencoders – dynamical VAEs |
-| **Paper** | L. Girin, S. Leglaive, X. Bie, J. Diard, T. Hueber, X. Alameda-Pineda, *Dynamical Variational Autoencoders: A Comprehensive Review*, Foundations and Trends in Machine Learning, Vol. 15, No. 1-2, pp. 1-175, 2021. [arXiv:2008.12595](https://arxiv.org/abs/2008.12595) |
-| **Aspect explored** | *Who or what?* A DSAE has one static latent `v` per sequence. A 2 s Human3.6M window has two static factors, the subject and the activity. Which one does `v` capture, and which knobs (β, `dim z`) decide it? See `PROPOSAL.pdf`. |
-| **Deliverables** | Poster (PDF) + runnable Jupyter notebook, due December 18th |
+Based on L. Girin, S. Leglaive, X. Bie, J. Diard, T. Hueber, X. Alameda-Pineda, *Dynamical Variational Autoencoders: A Comprehensive Review*, Foundations and Trends in Machine Learning 15(1-2), 2021 ([arXiv:2008.12595](https://arxiv.org/abs/2008.12595)).
 
-## Team
+## The question
 
-| Name | GitHub | Branch |
-|------|--------|--------|
-| Mihajlo Stevanović | [@MihStev](https://github.com/MihStev) | `mihajlo` |
-| Louis Urbin | [@louisurbin](https://github.com/louisurbin) | `louis` |
-| Lucas Lacharme | [@TaiZo1](https://github.com/TaiZo1) | `lucas` |
+A Disentangled Sequential Autoencoder (DSAE, Li & Mandt 2018; chapter 11 of the review) has one **static** latent `v` per sequence and one **dynamic** latent `z_t` per frame. A 2 s window of Human3.6M has two static factors:
+- **who** moves (the subject);
+- **what** they do (the activity).
+
+Without labels, which factor does `v` capture, and which knobs of the loss (β_v, β_z, `dim z`) decide it? The plan is in [`PROPOSAL.pdf`](PROPOSAL.pdf).
 
 ## Results
 
-The notebook [`notebooks/dsae_h36m.ipynb`](notebooks/dsae_h36m.ipynb) is committed with its outputs; §15 holds every number.
+Every number is in §15 of the notebook. Main model and ablation use 3 seeds; each grid point uses 2.
 
-- `v` carries **who** (probe ρ 0.78), the activity and the pose live in `z`. The pre-registered margin over the model without `v` (0.2) is missed: 0.14.
-- Swapping `v` does not swap the identity: the decoded motion takes it more from `z` (52 %) than from `v` (30 %). All subjects share one skeleton in the data, so identity is a style of posture and motion.
-- A wider `z` takes the activity out of `v`; `v` keeps the subject (H3 holds for *what*, not for *who*).
-- β on the default loss trims the rate of `v`, not its content; on a mean-scaled loss it collapses `v`, and the DSAE reaches the error of its ablation.
-- Reconstruction on the unseen subject S11: 16.9 mm (DSAE), 23.4 mm without `v`, 29.9 mm for the review configuration (review: 28.6 mm).
+| Hypothesis | Verdict | Evidence |
+|---|---|---|
+| H1: `v` takes one static factor, z̄ the other | right direction, margin missed | probe ρ of the subject: 0.78 from `v`. The activity is read better from z̄ (0.76 vs 0.52). The margin over the model without `v` is 0.14 < 0.2 |
+| H2: β selects the factor | no | β_v from 0.5 to 8 moves KL(v) from 56 to 36 nats, but ρ of the subject stays at 0.76–0.80. On a mean-scaled loss β collapses `v` instead |
+| H3: a larger `dim z` empties `v` | for *what*, not for *who* | from dim z 2 to 16, the activity moves from `v` to z̄ (0.85 → 0.52), while the subject concentrates in `v` (0.59 → 0.78) |
+| H4: swapping `v` transfers that factor | no | after decoding (v_A, z_B), a CNN judge names the subject of `z` 52 % of the time and that of `v` 30 % |
 
-Poster figures: [`results/figures/poster/`](results/figures/poster/). Poster layout and texts: [`poster/POSTER_BRIEF.md`](poster/POSTER_BRIEF.md).
+- **Data finding.** All subjects in these CSV files share one skeleton: bone lengths are identical to < 1 mm. So *who* is a style of posture and motion, not a body shape, and the motion code `z` can carry it too.
+- **Reconstruction on the unseen subject S11:**
+  - DSAE: 16.9 mm;
+  - the same model without `v`: 23.4 mm;
+  - the review configuration: 29.9 mm (the review reports 28.6 mm);
+  - PCA with 26 components: 18.4 mm.
 
-## Repository layout
+## Repository
 
 ```
-notebooks/dsae_h36m.ipynb   # the whole project: data, model, training, experiments, figures
-results/runs/<name>/        # best checkpoint + training log of each of the 46 runs, and the judge CNN
-results/figures/poster/     # figures written by the notebook
-poster/                     # poster brief, sources and PDF
-data/h36m3d/                # Human3.6M 3D CSVs, local only (licence)
+notebooks/dsae_h36m.ipynb      the whole project, committed with its outputs (15 sections)
+notebooks/figures/             model diagram (drawn by make_architecture.py) and graphical model
+results/runs/<name>/           best checkpoint + training log of every run used (46 runs + 7 of the recipe search)
+results/runs/judge_cnn.pt      the 1D-CNN judge used as a ceiling and in the swap test
+results/figures/poster/        figures written by the notebook, including the swap animation
+poster/POSTER_BRIEF.md         poster layout, texts and captions
+PROPOSAL.pdf                   project proposal
 ```
 
-## Setup
+Notebook sections:
+1. setup
+2. data
+3. model and loss
+4. training harness and run registry
+5. how the training recipe was found
+6. main model and ablation
+7. judges and ceilings
+8. E1: probes
+9. E2: swap
+10. E4: dim z
+11. E3: β grid
+12. collapse of `v`
+13. test subject S11
+14. poster figures
+15. conclusions, limitations and further work
+
+## Running
 
 ```bash
 git clone https://github.com/MihStev/Dynamical-VAEs.git
@@ -50,21 +70,22 @@ python -m venv .venv
 pip install -r requirements.txt
 ```
 
-On a CUDA machine install the CUDA build of PyTorch (e.g. `pip install torch --index-url https://download.pytorch.org/whl/cu121`).
+On a CUDA machine, install the CUDA build of PyTorch (e.g. `pip install torch --index-url https://download.pytorch.org/whl/cu121`).
 
-Put the dataset in `data/h36m3d/` (folders `S1 … S11`, one CSV per take) or set `H36M_ROOT`. Then run the notebook top to bottom: every model is reloaded from `results/runs/`, so it takes about a minute on a GPU. Set `TRAIN_MISSING = True` in §4 to retrain a run whose folder is missing.
+The Human3.6M 3D data are not redistributed (licence). Put them in `data/h36m3d/` (folders `S1 … S11`, one CSV per take, 32 joints × 3, 25 Hz), or set the environment variable `H36M_ROOT`.
 
-## Workflow
+Run the notebook top to bottom. Every model is reloaded from `results/runs/`: about one minute on a GPU, a few minutes on a CPU. To retrain a run, delete its folder and set `TRAIN_MISSING = True` in §4 (about 3 minutes per run on an RTX 3060).
 
-Each member works on their own branch (`mihajlo`, `louis`, `lucas`).
+## Team
 
-1. `git checkout <your-branch>`
-2. Regularly bring in the latest `main`: `git pull origin main`
-3. Commit and `git push`
-4. When a piece of work is done, open a Pull Request into `main`; another member reviews and merges it.
+| Name | GitHub |
+|------|--------|
+| Mihajlo Stevanović | [@MihStev](https://github.com/MihStev) |
+| Louis Urbin | [@louisurbin](https://github.com/louisurbin) |
+| Lucas Lacharme | [@TaiZo1](https://github.com/TaiZo1) |
 
-Never push directly to `main`. The notebook is committed with its outputs: re-run it top to bottom before committing.
+## References
 
-## Useful resources
-
-- DVAE page of the Inria RobotLearn team (authors of the review): https://team.inria.fr/robotlearn/dvae/
+- L. Girin et al. *Dynamical Variational Autoencoders: A Comprehensive Review.* FnTML, 2021. DVAE page of the authors: https://team.inria.fr/robotlearn/dvae/
+- Y. Li, S. Mandt. *Disentangled Sequential Autoencoder.* ICML, 2018.
+- C. Ionescu, D. Papava, V. Olaru, C. Sminchisescu. *Human3.6M: Large Scale Datasets and Predictive Methods for 3D Human Sensing in Natural Environments.* IEEE TPAMI, 2014.
