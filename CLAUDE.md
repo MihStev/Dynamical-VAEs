@@ -16,7 +16,7 @@ Team: Mihajlo (`mihajlo` branch, owns notebook cleanup, experiment gaps, poster 
 - **No Claude or AI attribution** in commit messages or PR descriptions (no `Co-Authored-By`).
 - Never push to `main`; work goes to `mihajlo`, then a PR into `main`.
 - The dataset (`h36m3d`, licence) never goes into git. Checkpoints, logs and figures in `results/` are versioned on purpose.
-- `*.ipynb` goes through the `nbstripout` git filter (`nbstripout --install` once per clone): outputs are stripped on commit. Figures for the poster are saved as files in `results/figures/poster/`.
+- The notebook is committed **with its outputs** (submission version, readable on GitHub); the `nbstripout` filter was removed on 2026-12-12. Do not run `nbstripout --install`. Re-execute the whole notebook before committing it, so outputs match the code. Figures for the poster are saved as files in `results/figures/poster/`.
 
 ## Layout
 
@@ -52,6 +52,7 @@ Source of truth for every number is §15 of the notebook; keep this list qualita
 
 - E1: `v` carries the subject (ρ ≈ 0.8), not the activity; the pose is in `z_t`.
 - E2: the decoder reads `v`, but identity at the output comes more from `z` than from `v`.
+- Data: all subjects share one skeleton (bone lengths identical to < 1 mm), so **who** is posture/motion style, never body shape (checked in §9).
 - E4: H3 holds for the activity (it leaks from `v` into z̄ as dim z grows), not for the subject (which concentrates in `v`); a narrow `z` overloads `v`.
 - E3: the default β grid moves the rates (KL(v), KL(z)) but not which factor `v` carries, because the reconstruction is a sum of 4800 log-likelihoods.
 - §12: with a mean-scaled loss, β_v collapses `v` (KL ~50 → ~0 nats), static info moves to z̄, the DSAE reaches its own ablation's error.

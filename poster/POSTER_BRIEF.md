@@ -21,7 +21,7 @@ For Lucas (layout). Every number below comes from §15 of `notebooks/dsae_h36m.i
 
 **Question.** A Disentangled Sequential Autoencoder (DSAE; Li & Mandt 2018, reviewed in Girin et al. 2021) has one static latent `v` per sequence and one dynamic latent `z_t` per frame. A 2 s Human3.6M window has two static factors: **who** (the subject) and **what** (the activity). Every subject performs every activity, so the two are independent. With no labels, which one does `v` capture, and which knobs decide it?
 
-**Model.** Bi-LSTM encoders for `v` (dim 10) and `z_t` (dim 16), LSTM prior on `z_t`, MLP decoder 256×256. Loss = ELBO: reconstruction − β_v·KL(v) − β_z·KL(z). Data: 32 joints × 3D, 25 Hz, windows of 50 frames; train S1, S6–S9, validation S5, test S11.
+**Model.** Bi-LSTM encoders for `v` (dim 10) and `z_t` (dim 16), LSTM prior on `z_t`, MLP decoder 256×256. Loss = ELBO: reconstruction − β_v·KL(v) − β_z·KL(z). Data: 32 joints × 3D, 25 Hz, windows of 50 frames; train S1, S6–S9, validation S5, test S11. All subjects share one skeleton in these files (bone lengths identical to < 1 mm), so **who** is a style of posture and motion, not a body shape.
 
 **Hypotheses.** H1: `v` takes one factor, z̄ the other. H2: β selects which. H3: a larger `z` leaks static information out of `v`. H4: swapping `v` transfers the factor the probes attribute to it.
 
@@ -43,7 +43,7 @@ Caption t-SNE: *`v` clusters by subject (left), not by activity (right).*
 
 **Result.** After the swap the judge names the subject of **z** 52 % of the time and the subject of **v** 30 % (chance 20 %). The activity follows `z` (74 %). With a random `v` the output degrades (activity 46 %): the decoder needs `v`, but identity comes mostly from the motion.
 
-**Take-away.** *Content ≠ use:* a probe shows what a latent contains, not what the generator takes from it.
+**Take-away.** *Content ≠ use:* a probe shows what a latent contains, not what the generator takes from it. Since every subject has the same skeleton, identity can only be a style of moving, which `z` describes frame by frame.
 
 Caption fig2: *Judge agreement for own, swapped and random `v`; dashed line: chance for the subject.*
 
@@ -70,7 +70,7 @@ Caption fig2: *Judge agreement for own, swapped and random `v`; dashed line: cha
 - The review configuration on raw millimetres gave 98 mm: saturated LSTM gates, not the loss (β = 0 did not help). Normalised inputs: 29.9 mm on S11 (review: 28.6); our recipe: 16.9 mm.
 - A hard clamp on log-variances froze KL(v) at the bound; a soft floor freed it without changing any conclusion.
 
-**Limitations.** Five training subjects; `enc_v` reads only the last bi-LSTM output; β grid tested on our recipe, not on the review default; 2 seeds per grid point.
+**Limitations.** Five training subjects on one shared skeleton (identity = style only); `enc_v` reads only the last bi-LSTM output; β grid tested on our recipe, not on the review default; 2 seeds per grid point.
 
 **Key numbers (if a results box is wanted).** S11 MPJPE: DSAE 16.9 mm, without `v` 23.4 mm, review default 29.9 mm, PCA-26 18.4 mm.
 
