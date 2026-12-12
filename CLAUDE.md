@@ -24,6 +24,7 @@ Team: Mihajlo (`mihajlo` branch, owns notebook cleanup, experiment gaps, poster 
 - `results/runs/<name>/best.pt` + `log.csv`: one folder per trained run. `results/runs/judge_cnn.pt`: cached 1D-CNN judge.
 - `results/figures/poster/`: figures written by the notebook (probe matrix, swap judge bars, swap skeletons + GIF, β map, dim z curves, collapse, t-SNE).
 - `poster/POSTER_BRIEF.md`: layout, texts and figure captions for the poster (for Lucas).
+- `notebooks/figures/`: the block diagram (`dsae_architecture.png`, drawn by `make_architecture.py`) and the graphical model, both shown in §3.
 
 ## Running
 
@@ -65,7 +66,7 @@ Source of truth for every number is §15 of the notebook; keep this list qualita
 - The review default is reported for its error only, not probed (H2 is tested on the recipe).
 - Open: the poster itself, the PR into `main`.
 
-## Branch status (2026-12-11)
+## Branch status (2026-12-12)
 
-- `main` holds only the skeleton (README, requirements, empty folders); its `.gitignore` still ignores `results/`. All work is on `mihajlo` (which already contains `louis`); `lucas` has no commits of its own. No PR into `main` yet.
+- All work is on `mihajlo` (which already contains `louis`); `lucas` has no commits of its own. PR #1 `mihajlo` → `main` is open, a fast-forward; a teammate reviews and merges it.
 - All code lives in the notebook; `src/` is empty. Edit cells, not stripped outputs, and keep figure-producing cells writing to `results/figures/poster/`.
