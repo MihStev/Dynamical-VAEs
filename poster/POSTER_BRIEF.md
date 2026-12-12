@@ -1,82 +1,132 @@
 # Poster brief: Who or what? The static latent of a DSAE on Human3.6M
 
-For Lucas (layout). Every number below comes from §15 of `notebooks/dsae_h36m.ipynb` (run of 2026-12-11, soft log-variance floor). Figures are in `results/figures/poster/`. If a number here and the notebook ever disagree, the notebook wins.
+For Lucas (layout). Every number comes from §15 of `notebooks/dsae_h36m.ipynb` (run of 2026-12-11). If a number here and the notebook disagree, the notebook wins. Everything you need is in two folders:
+
+- `results/figures/poster/`: all result figures (200 dpi PNG, no titles: the caption carries the message)
+- `notebooks/figures/dsae_architecture.png`: the model diagram
+
+## Model to follow
+
+Same structure as the Mixture Density Networks poster another group shared:
+- dark title band
+- numbered sections with dark header bars, in three columns
+- every figure numbered with a one-line coloured caption
+- small tables instead of long text
+- a full-width **Takeaway** strip and the references at the bottom
+
+Text stays short: 2–4 lines per paragraph. Colour code, used in every figure: **green = `v` (static)**, **purple = `z` (motion)**, red = error.
 
 ## The one message
 
-> **`v` contains *who*, but the decoded motion takes identity from *how* the person moves.
+> **`v` contains *who*, but the generated motion takes identity from *how* the person moves.
 > The capacity of `z` decides which static factor stays in `v`; the price β decides whether `v` is used at all.**
 
-## Layout (4 columns + bottom strip)
+## Layout (A0, 3 columns, 7 sections)
 
-| Column | Title | Content | Figure |
-|---|---|---|---|
-| 1 | Question & model | the two static factors, DSAE diagram, H1–H4 as four short questions | diagram (to draw, spec below) |
-| 2 | What does `v` contain? | E1 probes | `fig1_probe_matrix.png`, `e1_tsne_v.png` (left panel only, or both if space) |
-| 3 | What does the model use? | E2 swap | `fig2_swap_judge.png` (main), `e2_swap_skeletons.png` (small), QR to `e2_swap.gif` |
-| 4 | What decides it? | E4, E3, collapse | `fig4_dim_z.png` (main), `fig5_collapse.png` (main), `fig3_beta_grid.png` (small) |
-| bottom | Verdicts · Lessons · Limitations | hypothesis table, two lessons, three limitations | — |
+| Column | Section | Figure |
+|---|---|---|
+| 1 | 1. Who or what? | — |
+| 1 | 2. The DSAE | `dsae_architecture.png` (Fig. 1) |
+| 1 | 3. Making it train | small table |
+| 2 | 4. What does `v` contain? | `fig1_probe_matrix.png` (Fig. 2), `e1_tsne_v.png` (Fig. 3) |
+| 2 | 5. Does the decoder use `v`? | `fig2_swap_judge.png` (Fig. 4), `e2_swap_skeletons.png` (Fig. 5) + QR to `e2_swap.gif` |
+| 3 | 6. Capacity: dim z | `fig4_dim_z.png` (Fig. 6) |
+| 3 | 7. Price: β | `fig5_collapse.png` (Fig. 7); `fig3_beta_grid.png` optional |
+| 3 | Verdicts | hypothesis table |
+| bottom | Takeaway · Further work · References | — |
 
-## Column 1: Question & model (text)
+## 1. Who or what?
 
-**Question.** A Disentangled Sequential Autoencoder (DSAE; Li & Mandt 2018, reviewed in Girin et al. 2021) has one static latent `v` per sequence and one dynamic latent `z_t` per frame. A 2 s Human3.6M window has two static factors: **who** (the subject) and **what** (the activity). Every subject performs every activity, so the two are independent. With no labels, which one does `v` capture, and which knobs decide it?
+A Disentangled Sequential Autoencoder (DSAE) has one static latent `v` per sequence and one dynamic latent `z_t` per frame [1, 2]. A 2 s window of Human3.6M has two static factors: **who** moves (5 training subjects) and **what** they do (15 activities, 3 groups). Every subject performs every activity. Without labels, which one does `v` capture, and which knobs of the loss decide it?
 
-**Model.** Bi-LSTM encoders for `v` (dim 10) and `z_t` (dim 16), LSTM prior on `z_t`, MLP decoder 256×256. Loss = ELBO: reconstruction − β_v·KL(v) − β_z·KL(z). Data: 32 joints × 3D, 25 Hz, windows of 50 frames; train S1, S6–S9, validation S5, test S11. All subjects share one skeleton in these files (bone lengths identical to < 1 mm), so **who** is a style of posture and motion, not a body shape.
+Hypotheses (one line each):
+- **H1** `v` takes one factor, z̄ the other.
+- **H2** β selects which factor.
+- **H3** a larger `z` empties `v`.
+- **H4** swapping `v` transfers that factor.
 
-**Hypotheses.** H1: `v` takes one factor, z̄ the other. H2: β selects which. H3: a larger `z` leaks static information out of `v`. H4: swapping `v` transfers the factor the probes attribute to it.
+## 2. The DSAE (Fig. 1)
 
-**Diagram spec.** x(1:50) → bi-LSTM → q(v|x) → `v` (once). [x_t, v] → bi-LSTM → q(z_t|x,v) → `z_t` (per frame). z_{t-1} → LSTM prior. [z_t, v] → MLP → x̂_t. Mark `v` in one colour (green, "who?") and `z_t` in another (purple, "motion").
+Show the formula in a box:
 
-## Column 2: What does `v` contain? (E1)
+L = Σ_t log p(x_t | z_t, v) − β_v KL(q(v|x) ‖ N(0,I)) − β_z Σ_t KL(q(z_t|v,x) ‖ p(z_t|z_<t))
 
-**Method (2 lines).** Linear probes on frozen posterior means. Subject is tested on activities the probe never saw; activity on a subject the model never saw (S11). Score ρ = (acc − chance)/(ceiling − chance), the ceiling measured by a supervised judge on real motion.
+Text: `v` is paid for once per window, `z_t` once per frame, so static information is cheaper in `v`. Data: 32 joints in 3D, 25 Hz, windows of 50 frames. Train S1, S6–S9; validation S5; test S11.
 
-**Result.** `v` carries the subject (ρ 0.78), the activity lives in z̄ (0.76 vs 0.52 in `v`), the per-frame pose only in `z_t` (R² 0.75 vs −0.08).
-**But:** without `v`, the dynamic code alone already reaches ρ 0.65 for the subject. The margin (0.14) misses the pre-registered 0.2.
+**Data fact (highlight it):** all subjects share one skeleton in these files (bone lengths identical to < 1 mm), so *who* is a style of posture and motion, not a body shape.
 
-Caption fig1: *ρ of each factor from each code; 1 = supervised judge on real motion. Three seeds, sd ≤ 0.08.*
-Caption t-SNE: *`v` clusters by subject (left), not by activity (right).*
+Caption Fig. 1: *Green: static path, one `v` per window. Purple: dynamic path, one `z_t` per frame. The ablation removes `v`.*
 
-## Column 3: What does the model use? (E2)
+## 3. Making it train
 
-**Method.** Decode `v` from clip A with `z` from clip B (different subjects, 200 pairs, unseen take). A frozen 1D-CNN judge says whose subject and which activity it sees.
+The review configuration on raw millimetres reached 98 mm. The cause was saturated LSTM gates, not the loss: β = 0 did not help. Dividing the inputs by their std, plus a wider decoder, a frozen 10 mm noise and dim z = 16, fixed it.
 
-**Result.** After the swap the judge names the subject of **z** 52 % of the time and the subject of **v** 30 % (chance 20 %). The activity follows `z` (74 %). With a random `v` the output degrades (activity 46 %): the decoder needs `v`, but identity comes mostly from the motion.
+| S11 error (mm) | |
+|---|---|
+| review default | 29.9 (review reports 28.6) |
+| DSAE without `v` | 23.4 |
+| **our DSAE** | **16.9** |
 
-**Take-away.** *Content ≠ use:* a probe shows what a latent contains, not what the generator takes from it. Since every subject has the same skeleton, identity can only be a style of moving, which `z` describes frame by frame.
+## 4. What does `v` contain? (Fig. 2, Fig. 3)
 
-Caption fig2: *Judge agreement for own, swapped and random `v`; dashed line: chance for the subject.*
+Method: linear probes on frozen codes. Subject is tested on activities the probe never saw; activity on S11. Score ρ = (acc − chance)/(ceiling − chance); 1 = a supervised judge on real motion.
 
-## Column 4: What decides it? (E4, E3, collapse)
+Result: `v` carries the subject (ρ 0.78), the activity is in z̄ (0.76 vs 0.52), the pose of each frame only in `z_t` (R² 0.75 vs −0.08). But without `v` the motion code alone reaches 0.65 for the subject.
 
-**E4, dim z 2 → 16 (fig4).** The activity leaks from `v` into z̄ (0.85 → 0.52 in `v`, 0.42 → 0.76 in z̄); the subject concentrates in `v` (0.59 → 0.78). KL(v) falls 61 → 52 nats. **H3 holds for *what*, not for *who*.**
+Caption Fig. 2: *ρ of each factor from each code, three seeds (sd ≤ 0.08).*
+Caption Fig. 3: *t-SNE of `v`: clusters by subject (left), not by activity (right).*
 
-**E3, β_v, β_z ∈ {0.5, 1, 2} (+4, 8) (fig3, small).** KL(v) falls 56 → 36 nats, but ρ of the subject stays 0.76–0.80 and the error 23.3–23.5 mm. β trims the precision of `v`, not its content: the reconstruction is a sum of 4800 log-likelihoods.
+## 5. Does the decoder use `v`? (Fig. 4, Fig. 5)
 
-**Collapse, β on a mean-scaled loss (fig5).** Pricing `v` 480× higher: KL(v) 52 → 0.1 nats, subject in `v` 0.78 → 0.15, in z̄ 0.55 → 0.65, error 23.4 → 29.3 mm = the model without `v` (29.8).
+Method: decode `v` of clip A with `z` of clip B (different subjects, 200 pairs). A frozen 1D-CNN judge says whose motion and which activity it sees.
 
-## Bottom strip
+Result: the judge names the subject of **z** 52 % of the time and the subject of **v** 30 % (chance 20 %). The activity follows `z` (74 %). Moving `v` between two subjects shifts the mean posture by 185 mm, so the decoder does read `v`, but identity comes mostly from the motion.
 
-**Verdicts.**
+Caption Fig. 4: *What the judge reads after the swap.*
+Caption Fig. 5: *One frame of the swap: B's motion with A's `v` keeps B's posture (QR: animation).*
+
+## 6. Capacity: dim z (Fig. 6)
+
+From dim z = 2 to 16:
+- the activity moves from `v` into z̄ (ρ 0.85 → 0.52 in `v`, 0.42 → 0.76 in z̄);
+- the subject stays and concentrates in `v` (0.59 → 0.78).
+
+A narrow `z` turns `v` into a summary of the whole clip. **H3 holds for *what*, not for *who*.**
+
+Caption Fig. 6: *Left: ρ against dim z (solid: who, dashed: what). Right: KL(v) and error.*
+
+## 7. Price: β (Fig. 7)
+
+On the default loss, β_v from 0.5 to 8 moves KL(v) from 56 to 36 nats, but ρ of the subject stays at 0.76–0.80. The reconstruction is a sum of 4800 terms, so β only trims precision. On a mean-scaled loss, β_v ×480 collapses `v`:
+- KL(v) falls from 52 to 0.1 nats;
+- the subject moves to z̄;
+- the error reaches 29.3 mm, the level of the model without `v` (29.8).
+
+Caption Fig. 7: *Pricing `v` out: the static information moves to z̄ and the DSAE becomes its own ablation.*
+
+## Verdicts
 
 | | Hypothesis | Verdict |
 |---|---|---|
-| H1 | split between `v` and z̄ | ⚠ right direction (`v` = who), margin 0.14 < 0.2 |
-| H2 | β selects the factor | ✗ β sets the rate and whether `v` is used, not which factor |
-| H3 | larger `z` empties `v` | ⚠ yes for the activity, no for the subject |
+| H1 | split between `v` and z̄ | ~ yes in direction (`v` = who), margin 0.14 < 0.2 |
+| H2 | β selects the factor | ✗ β decides *whether* `v` is used, not *which* factor |
+| H3 | larger `z` empties `v` | ~ yes for *what*, no for *who* |
 | H4 | swap transfers the factor | ✗ identity follows `z` (52 %) more than `v` (30 %) |
 
-**Lessons (two lines each).**
-- The review configuration on raw millimetres gave 98 mm: saturated LSTM gates, not the loss (β = 0 did not help). Normalised inputs: 29.9 mm on S11 (review: 28.6); our recipe: 16.9 mm.
-- A hard clamp on log-variances froze KL(v) at the bound; a soft floor freed it without changing any conclusion.
+## Takeaway (full-width strip)
 
-**Limitations.** Five training subjects on one shared skeleton (identity = style only); `enc_v` reads only the last bi-LSTM output; β grid tested on our recipe, not on the review default; 2 seeds per grid point.
+The static latent of a DSAE captures *who* is moving, but a probe is not a test of use: the generator takes identity mostly from the motion code, because in these data identity is a way of moving. Which static factor ends up in `v` is set by the capacity of `z`; whether `v` is used at all is set by its price, once that price is on the scale of the reconstruction.
 
-**Key numbers (if a results box is wanted).** S11 MPJPE: DSAE 16.9 mm, without `v` 23.4 mm, review default 29.9 mm, PCA-26 18.4 mm.
+**Further work (one line):** factorised inference q(z|x), a disentanglement penalty between `v` and `z`, data with real body shapes.
+
+## References
+
+[1] L. Girin, S. Leglaive, X. Bie, J. Diard, T. Hueber, X. Alameda-Pineda. *Dynamical Variational Autoencoders: A Comprehensive Review.* Foundations and Trends in Machine Learning, 2021.
+[2] Y. Li, S. Mandt. *Disentangled Sequential Autoencoder.* ICML 2018.
+[3] C. Ionescu, D. Papava, V. Olaru, C. Sminchisescu. *Human3.6M.* IEEE TPAMI, 2014.
 
 ## Practical
 
-- Poster size and template: to agree in the team (A0 portrait fits 4 columns).
-- All figures are 200 dpi PNG; ask Mihajlo for SVG/PDF or a different aspect ratio, they are generated by one notebook cell each.
-- GIF: put it on the repo or a drive and link it with a QR code.
-- Team: Mihajlo, Louis, Lucas. Course: MVA, Probabilistic Graphical Models and Deep Generative Models, 2026.
+- Title band: *Who or what? The static latent of a DSAE on Human3.6M*. Authors: Mihajlo Stevanović, Louis Urbin, Lucas Lacharme. MVA, Probabilistic Graphical Models and Deep Generative Models, 2026–2027.
+- A figure in another size or as SVG: ask Mihajlo, each figure is one notebook cell.
+- GIF: link `results/figures/poster/e2_swap.gif` on GitHub with a QR code.
